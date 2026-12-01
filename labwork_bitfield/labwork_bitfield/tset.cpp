@@ -66,9 +66,7 @@ TSet& TSet::operator=(const TSet& s) // присваивание
 
 int TSet::operator==(const TSet& s) const // сравнение
 {
-    if (TSet::MaxPower != s.MaxPower)
-        return 0;
-    if (TSet::BitField == s.BitField)
+    if (BitField == s.BitField)
         return 1;
     return 0;
 }

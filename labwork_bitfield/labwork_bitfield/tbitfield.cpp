@@ -12,8 +12,10 @@ TBitField::TBitField(int len)
     if (len < 0)
         throw "-lenght";
     BitLen = len;
-    MemLen = (len + 31) / 32;
+    MemLen = (len + sizeof(TELEM) * 8 - 1) / (sizeof(TELEM) * 8);
     pMem = new TELEM[MemLen];
+    if (pMem == nullptr)
+        throw "memory error";
     for (int i = 0; i < MemLen;i++)
         pMem[i] = 0;
 }
@@ -23,6 +25,8 @@ TBitField::TBitField(const TBitField& bf) // конструктор копиро
     BitLen = bf.BitLen;
     MemLen = bf.MemLen;
     pMem = new TELEM[MemLen];
+    if (pMem == nullptr)
+        throw "memory error";
     for (int i = 0;i < MemLen;i++)
         pMem[i] = bf.pMem[i];
 
@@ -31,16 +35,21 @@ TBitField::TBitField(const TBitField& bf) // конструктор копиро
 TBitField::~TBitField()
 {
     delete[] pMem;
+    pMem = nullptr;
 }
 
 int TBitField::GetMemIndex(const int n) const // индекс Мем для бита n
 {
-    return n/32;
+    if (n < 0 || n >= BitLen)
+        throw "out of range";
+    return n / (sizeof(TELEM) * 8);
 }
 
 TELEM TBitField::GetMemMask(const int n) const // битовая маска для бита n
 {
-    return 1<<(n%32);
+    if (n < 0 || n >= BitLen)
+        throw "out of range";
+    return (TELEM)1 << (n % (sizeof(TELEM) * 8));
 }
 
 // доступ к битам битового поля
@@ -78,12 +87,17 @@ int TBitField::GetBit(const int n) const // получить значение б
 
 TBitField& TBitField::operator=(const TBitField& bf) // присваивание
 {
+    if (this == &bf)
+        return *this;
+    TELEM* newMem = new TELEM[bf.MemLen];
+    if (newMem == nullptr)
+        throw "memory error";
+    for (int i = 0; i < bf.MemLen; i++)
+        newMem[i] = bf.pMem[i];
     delete[] pMem;
+    pMem = newMem;
     BitLen = bf.BitLen;
     MemLen = bf.MemLen;
-    pMem = new TELEM[MemLen];
-    for (int i = 0; i < MemLen;i++)
-        pMem[i] = bf.pMem[i];
     return *this;
 }
 
@@ -139,7 +153,7 @@ TBitField TBitField::operator~(void) // отрицание
         if (GetBit(i) == 0)
             res.SetBit(i);
     }
-    return res;;
+    return res;
 }
 
 // ввод/вывод
@@ -149,7 +163,7 @@ istream& operator>>(istream& istr, TBitField& bf) // ввод
     char c;
     for (int i = 0;i < bf.BitLen;i++) {
         istr >> c;
-        if (c = '1')
+        if (c =='1')
             bf.SetBit(i);
         else if (c == '0')
             bf.ClrBit(i);
